@@ -28,6 +28,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write # shows the store of scripts/artifacts.py which run this is
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -129,12 +130,20 @@ jobs:
         shell: bash
         run: mv app/build/outputs/apk/release/app-release.apk "Black-${{ steps.version.outputs.name }}.apk"
 
-      - uses: actions/upload-artifact@v5
+      # The ref that was built may be older than this tool, so it comes from the workflow's own commit.
+      - uses: actions/checkout@v5
         with:
-          name: Black-${{ steps.version.outputs.name }}
-          path: Black-${{ steps.version.outputs.name }}.apk
-          if-no-files-found: error
-          retention-days: 2 # Published builds stay in GitHub releases.
+          ref: ${{ github.workflow_sha }}
+          path: .tools
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - name: Keep the APK for a day
+        shell: bash
+        continue-on-error: ${{ steps.version.outputs.do_release == 'true' }} # a release carries its own file
+        env:
+          APK: Black-${{ steps.version.outputs.name }}
+        run: python -B .tools/scripts/artifacts.py put "$APK" "$APK.apk"
 
       - name: Run summary
         shell: bash
@@ -154,7 +163,7 @@ jobs:
             echo "- APK: \`$APK\` ($size bytes)"
             echo "- SHA-256: \`$sha\`"
             echo
-            echo "**Download:** open the **Artifacts** section at the bottom of this run page."
+            echo "**Download:** the link above works for a day."
             echo
             echo '```'
             echo "adb install -r $APK"
