@@ -134,7 +134,7 @@ jobs:
           name: Black-${{ steps.version.outputs.name }}
           path: Black-${{ steps.version.outputs.name }}.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 2 # Published builds stay in GitHub releases.
 
       - name: Run summary
         shell: bash
